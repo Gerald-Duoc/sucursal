@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import jakarta.validation.Valid;
 import sucursal.Sucursal.model.Sucursal;
 import sucursal.Sucursal.service.SucursalService;
 
@@ -30,65 +31,51 @@ public class SucursalController {
     }
 
     @PostMapping
-    public ResponseEntity<Sucursal> guardar(
-            @RequestBody Sucursal sucursal) {
-
-        return new ResponseEntity<>(
-                service.guardar(sucursal),
-                HttpStatus.CREATED);
+    public ResponseEntity<Sucursal> guardar(@Valid @RequestBody Sucursal sucursal) {
+        
+        return new ResponseEntity<>(service.guardar(sucursal),HttpStatus.CREATED);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Sucursal> buscar(
-            @PathVariable Long id) {
+    public ResponseEntity<?> buscar() {
+        List<Sucursal> lista = service.listar();
 
-        return service.buscar(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+        if(lista.isEmpty()) {
+
+            return ResponseEntity.status(404).body("No hay sucursales registradas");
+            }
+            return ResponseEntity.ok(lista);
     }
 
+    
+
     @PutMapping("/{id}")
-    public ResponseEntity<Sucursal> actualizar(
-            @PathVariable Long id,
-            @RequestBody Sucursal nuevaSucursal) {
+    public ResponseEntity<Sucursal> actualizar(@PathVariable Long id,@Valid @RequestBody Sucursal nuevaSucursal) {
 
-        return service.buscar(id)
-                .map(sucursal -> {
+        return service.buscar(id).map(sucursal -> {
+            sucursal.setNombre(nuevaSucursal.getNombre());
 
-                    sucursal.setNombre(
-                        nuevaSucursal.getNombre());
+            sucursal.setDireccion(nuevaSucursal.getDireccion());
 
-                    sucursal.setDireccion(
-                        nuevaSucursal.getDireccion());
+            sucursal.setCiudad(nuevaSucursal.getCiudad());
 
-                    sucursal.setCiudad(
-                        nuevaSucursal.getCiudad());
+            sucursal.setTelefono(nuevaSucursal.getTelefono());
 
-                    sucursal.setTelefono(
-                        nuevaSucursal.getTelefono());
+            sucursal.setEncargado(nuevaSucursal.getEncargado());
 
-                    sucursal.setEncargado(
-                        nuevaSucursal.getEncargado());
-
-                    return ResponseEntity.ok(
-                            service.guardar(sucursal));
-                })
-                .orElse(ResponseEntity.notFound().build());
+            return ResponseEntity.ok(service.guardar(sucursal));
+            })
+            .orElse(ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminar(
-            @PathVariable Long id) {
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
 
-        return service.buscar(id)
-                .map(sucursal -> {
+        return service.buscar(id).map(sucursal -> {
 
-                    service.eliminar(id);
-
-                    return new ResponseEntity<Void>(
-                            HttpStatus.NO_CONTENT);
-                })
-                .orElse(ResponseEntity.notFound().build());
+            service.eliminar(id);
+            return new ResponseEntity<Void>(HttpStatus.NO_CONTENT);
+            })
+            .orElse(ResponseEntity.notFound().build());
     }
-    
 }
